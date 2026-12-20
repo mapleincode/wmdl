@@ -49,6 +49,19 @@ const wmdl = async function (uri, downloadPath, options = {}) {
     }
   }
 
+  // 安全清洗：去除路径分隔符与 ../，防止文件名逃逸下载目录造成任意路径写入
+  filename = path.basename(String(filename));
+  if (!filename || filename === '.' || filename === '..') {
+    throw new Error('illegal filename');
+  }
+
+  // 校验最终写入路径必须位于下载目录内
+  const resolvedFile = path.resolve(downloadPath, filename);
+  const resolvedDir = path.resolve(downloadPath);
+  if (resolvedFile !== path.join(resolvedDir, filename) || !resolvedFile.startsWith(resolvedDir + path.sep)) {
+    throw new Error('illegal filename: path escape detected');
+  }
+
   await check(downloadPath);
 
   const hasSameFile = await saveFile.hasSameFile(path.join(downloadPath, filename));
